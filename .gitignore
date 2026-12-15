@@ -1,0 +1,23 @@
+# Python / virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.*
+
+# Runtime database & user uploads
+data/slt.db
+data/slt.db-journal
+data/slt.db-wal
+data/slt.db-shm
+uploads/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
