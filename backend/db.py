@@ -8,8 +8,12 @@ from sqlalchemy.orm import DeclarativeBase
 
 from .config import DATA_DIR
 
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-DEFAULT_SQLITE_URL = f"sqlite+aiosqlite:///{(DATA_DIR / 'slt.db').as_posix()}"
+IS_VERCEL = bool(os.getenv("VERCEL"))
+if IS_VERCEL:
+    DEFAULT_SQLITE_URL = "sqlite+aiosqlite:////tmp/slt.db"
+else:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DEFAULT_SQLITE_URL = f"sqlite+aiosqlite:///{(DATA_DIR / 'slt.db').as_posix()}"
 
 # Suporta PostgreSQL 15+ (postgresql+asyncpg://...) em producao e SQLite async localmente
 DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_SQLITE_URL)

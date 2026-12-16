@@ -1608,7 +1608,7 @@ async def admin_update_settings(
 # ==============================================================================
 # Storage de Midia Local (/uploads — pronto para S3/R2)
 # ==============================================================================
-UPLOADS_DIR = ROOT_DIR / "uploads"
+UPLOADS_DIR = Path("/tmp/uploads") if os.getenv("VERCEL") else (ROOT_DIR / "uploads")
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 ALLOWED_VIDEO_EXT = {".mp4", ".webm", ".mov"}
