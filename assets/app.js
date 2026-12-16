@@ -133,7 +133,72 @@ const anyBadge = (sltId, crestUrl, name, s = 26) => {
   return `<span class="extbd" style="width:${s}px;height:${s}px;display:inline-grid;place-items:center;background:var(--card2);border:1px solid var(--line);font:700 ${Math.max(10, Math.round(s * .45))}px var(--hd);color:var(--mute)">${init}</span>`;
 };
 
-const av = (_p, s = 40, o = {}) => `<span class="av${o.gd ? ' gd' : ''}${o.sq ? ' sq' : ''}" style="width:${s}px;height:${s}px"><img src="assets/cards/silhouette.png" alt="" loading="lazy"></span>`;
+let AVATARS_EA = {};
+let AVATARS_HANDLE = {};
+
+function resolveAvatar(p) {
+  if (!p) return null;
+  if (p.avatar_url) return p.avatar_url;
+  if (p.avatarUrl) return p.avatarUrl;
+  const ea = String(p.t || p.ea_id || '').trim().toLowerCase();
+  if (ea && AVATARS_EA[ea]) return AVATARS_EA[ea];
+  const h = String(p.talagram_handle || p.handle || '').trim().toLowerCase();
+  if (h && AVATARS_HANDLE[h]) return AVATARS_HANDLE[h];
+  return null;
+}
+
+async function loadAvatars() {
+  try {
+    const r = await apiFetch('/api/avatars');
+    if (r && r.by_ea) AVATARS_EA = r.by_ea;
+    if (r && r.by_handle) AVATARS_HANDLE = r.by_handle;
+  } catch {}
+}
+
+document.addEventListener('change', async e => {
+  const inp = e.target;
+  if (!inp || inp.id !== 'avatarFileInput' || !inp.files || !inp.files[0]) return;
+  const file = inp.files[0];
+  if (!file.type.startsWith('image/')) { alert('Selecione uma imagem válida (PNG, JPG ou WebP).'); return; }
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Falha ao ler imagem.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Imagem inválida.'));
+        img.onload = () => {
+          const max = 360;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          const out = cv.toDataURL('image/webp', 0.86);
+          resolve(out.startsWith('data:image/webp') ? out : cv.toDataURL('image/png'));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    const r = await apiFetch('/api/auth/me/profile', { method: 'PUT', body: JSON.stringify({ avatar_url: dataUrl }) });
+    ME = r.user;
+    if (ME.ea_id) AVATARS_EA[ME.ea_id.toLowerCase()] = ME.avatar_url;
+    if (ME.talagram_handle) AVATARS_HANDLE[ME.talagram_handle.toLowerCase()] = ME.avatar_url;
+    AUTH_FLASH = 'Foto de perfil atualizada e aplicada automaticamente no seu Card FIFA!';
+    renderAuthBar();
+    route(true);
+  } catch (err) {
+    alert(err.message || 'Erro ao enviar foto de perfil.');
+  }
+});
+
+const av = (p, s = 40, o = {}) => {
+  const src = resolveAvatar(p);
+  const style = src ? 'object-fit:cover;object-position:center top;transform:none;filter:none' : '';
+  return `<span class="av${o.gd ? ' gd' : ''}${o.sq ? ' sq' : ''}" style="width:${s}px;height:${s}px"><img src="${esc(src || 'assets/cards/silhouette.png')}" style="${style}" alt="" loading="lazy"></span>`;
+};
 
 const hex = v => `<span class="hex"><span>${dec(v)}<small>NOTA</small></span></span>`;
 const form = f => f && f.length ? `<span class="form">${f.slice(-5).map(x => `<i class="${x}">${x.toUpperCase()}</i>`).join('')}</span>` : `<span class="mute">—</span>`;
@@ -601,7 +666,7 @@ function buildFutCardFromPlayer(s) {
     nation: p.nation || 'BR',
     club: c,
     crestSrc: `assets/escudos/${c.id}.png`,
-    avatarUrl: null,
+    avatarUrl: resolveAvatar(p),
     playstyle: autoPlaystyleFor(s, p.pos),
     tier,
     futStats,
@@ -653,7 +718,7 @@ function buildFutCardFromMe() {
     nation: 'BR',
     club: myClub,
     crestSrc: myClub ? `assets/escudos/${myClub.id}.png` : 'assets/logo.webp',
-    avatarUrl: null,
+    avatarUrl: (ME && ME.avatar_url) || resolveAvatar(ME),
     playstyle: '',
     tier,
     futStats,
@@ -2099,7 +2164,11 @@ function meuPerfil() {
               </div>
               <button type="button" class="btn gold sm" data-dl-card="me-card">Baixar PNG</button>
               <button type="button" class="btn pink sm" data-share-card="me-card">Postar no TalaGram</button>
+              <button type="button" class="btn sm" id="btnPickAvatar">📷 Foto de Perfil</button>
+              ${ME.avatar_url ? `<button type="button" class="btn sm" id="btnClearAvatar" style="color:var(--mute)">Remover Foto</button>` : ''}
+              <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
             </div>
+            <p class="mute" style="font-size:12px;margin-top:8px">Sua foto de perfil vai automaticamente para o seu Card FIFA (PNG sem fundo fica ainda melhor!).</p>
           </div>
         </div>
         ${eaMem ? `<div class="figs" style="grid-template-columns:repeat(4,1fr);margin-top:16px">
@@ -2610,6 +2679,21 @@ app.addEventListener('click', async e => {
   if (b.dataset.mtype) { MATCH_TYPE = b.dataset.mtype; route(true); return; }
   if (b.dataset.ascope) { AMISTOSO_SCOPE = b.dataset.ascope; route(true); return; }
   if (b.dataset.aclub) { AMISTOSO_CLUB = b.dataset.aclub; route(true); return; }
+  if (b.id === 'btnPickAvatar') { document.getElementById('avatarFileInput')?.click(); return; }
+  if (b.id === 'btnClearAvatar') {
+    b.disabled = true;
+    apiFetch('/api/auth/me/profile', { method: 'PUT', body: JSON.stringify({ avatar_url: '' }) })
+      .then(r => {
+        ME = r.user;
+        if (ME.ea_id) delete AVATARS_EA[ME.ea_id.toLowerCase()];
+        if (ME.talagram_handle) delete AVATARS_HANDLE[ME.talagram_handle.toLowerCase()];
+        AUTH_FLASH = 'Foto removida — voltando à silhueta padrão.';
+        renderAuthBar();
+        route(true);
+      })
+      .catch(err => { alert(err.message || 'Erro ao remover foto.'); b.disabled = false; });
+    return;
+  }
   if (b.dataset.pclub) { PLAYER_CLUB = b.dataset.pclub; route(true); return; }
   if (b.dataset.k) { CAT = b.dataset.k; route(true); return; }
   if (b.dataset.cardMode) { CARD_MODE = b.dataset.cardMode; route(true); return; }
@@ -3148,6 +3232,7 @@ async function boot() {
     const [league] = await Promise.all([
       apiFetch('/api/league').catch(() => apiFetch('data/league.json')),
       loadConfig(),
+      loadAvatars(),
       refreshSession(),
       loadNewsApi(),
       loadTvStatus(TV_CH)

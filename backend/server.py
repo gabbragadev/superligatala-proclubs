@@ -135,6 +135,12 @@ async def _seed_database() -> None:
                 await conn.execute(text("ALTER TABLE users ADD COLUMN real_name VARCHAR(160)"))
         except Exception:
             pass
+    else:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("ALTER TABLE users ALTER COLUMN avatar_url TYPE TEXT"))
+        except Exception:
+            pass
 
     async with AsyncSessionLocal() as db:
         # Seed dos 8 clubes oficiais (Secao 2.3 com Atletico MG SLT)
@@ -341,6 +347,7 @@ class ProfileUpdateBody(BaseModel):
     discord_contact: Optional[str] = Field(default=None, max_length=120)
     whatsapp_contact: Optional[str] = Field(default=None, max_length=40)
     is_free_agent: Optional[bool] = None
+    avatar_url: Optional[str] = Field(default=None, max_length=350000)
 
 
 class PasswordChangeBody(BaseModel):
@@ -635,6 +642,14 @@ async def update_my_profile(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     ea_match = None
+    if body.avatar_url is not None:
+        raw_av = body.avatar_url.strip()
+        if not raw_av:
+            user.avatar_url = None
+        elif raw_av.startswith(("data:image/", "http://", "https://", "/uploads/")):
+            user.avatar_url = raw_av
+        else:
+            raise HTTPException(status_code=400, detail="Formato de imagem inválido.")
     if body.ea_id is not None:
         new_ea = body.ea_id.strip() or None
         if new_ea and new_ea.lower() != (user.ea_id or "").lower():
@@ -741,6 +756,27 @@ async def forgot_password(
 # ==============================================================================
 # Perfis Publicos com Anti-Scraping (Secao 3.3)
 # ==============================================================================
+@app.get("/api/avatars")
+async def list_avatars(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    rows = (
+        await db.execute(
+            select(User.ea_id, User.talagram_handle, User.avatar_url).where(
+                User.deleted_at.is_(None),
+                User.avatar_url.is_not(None),
+                User.avatar_url != "",
+            )
+        )
+    ).all()
+    by_ea: dict[str, str] = {}
+    by_handle: dict[str, str] = {}
+    for ea_id, handle, av_url in rows:
+        if ea_id:
+            by_ea[ea_id.strip().lower()] = av_url
+        if handle:
+            by_handle[handle.strip().lower()] = av_url
+    return {"by_ea": by_ea, "by_handle": by_handle}
+
+
 @app.get("/api/profiles/{handle}")
 async def get_public_profile(
     handle: str,

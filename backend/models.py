@@ -42,7 +42,7 @@ class User(Base):
     preferred_foot: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
     availability: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     bio: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    avatar_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    avatar_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Contatos protegidos por anti-scraping (Secao 3.3)
     discord_contact: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
