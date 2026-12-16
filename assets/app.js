@@ -1072,7 +1072,7 @@ function home() {
   ${ticker()}
   ${tvHomePreview()}
   <section class="band"><div class="wrap grid2">
-    <div class="panel rv"><div class="head"><h3>Classificação Geral EA</h3><a class="more" href="#serie-a">Tabela completa</a></div>${tableHTML(false, TB)}</div>
+    <div class="panel rv"><div class="head"><h3>Classificação SLT x SLT</h3><a class="more" href="#serie-a">Tabela completa</a></div>${tableHTML(false, TB_SLT)}</div>
     <div class="panel rv" style="--i:1"><div class="head"><h3>Últimas partidas reais</h3><a class="more" href="#serie-a">Ver todas (${MATCHES.length})</a></div>${byDay(MATCHES.slice(0, 8))}</div>
   </div></section>
   <section class="band alt"><div class="wrap">
