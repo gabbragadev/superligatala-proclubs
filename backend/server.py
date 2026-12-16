@@ -128,9 +128,11 @@ tv_chat_hub = ChatHub()
 async def _seed_database() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Migracao leve idempotente para coluna real_name em bancos SQLite existentes
+    # Migracao leve idempotente para coluna real_name apenas em bancos SQLite legados
+    if engine.dialect.name == "sqlite":
         try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN real_name VARCHAR(160)"))
+            async with engine.begin() as conn:
+                await conn.execute(text("ALTER TABLE users ADD COLUMN real_name VARCHAR(160)"))
         except Exception:
             pass
 
