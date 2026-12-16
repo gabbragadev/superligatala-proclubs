@@ -478,7 +478,67 @@ footer .fb{display:flex;align-items:center;gap:12px;color:#f8fafc;font:400 23px/
 footer img{width:46px;height:46px;border-radius:50%}
 footer .flinks{display:flex;gap:16px;flex-wrap:wrap}
 footer .flinks a{color:var(--G);font-weight:700}
-@media(max-width:600px){table{font-size:14px}td,th{padding:8px 4px}}
+@media(max-width:600px){table{font-size:13.5px}td,th{padding:8px 5px}}
+/* ===== RESPONSIVIDADE GLOBAL (Tablet, Mobile & Touch) ===== */
+html,body{overflow-x:clip;max-width:100%}
+img,video,canvas,iframe{max-width:100%}
+.strip .row,nav,.chips{-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.strip .row::-webkit-scrollbar,nav::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+@media(max-width:1120px){
+  nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:2px}
+  nav a{flex:none;white-space:nowrap;padding:8px 11px;font-size:12.5px}
+}
+@media(max-width:980px){
+  .x-shell{grid-template-columns:200px minmax(0,1fr)!important}
+  .x-side{display:none!important}
+}
+@media(max-width:760px){
+  .wrap{padding-inline:14px}
+  .band{padding-block:24px}
+  .strip .wrap{padding-block:6px;gap:8px}
+  .strip small{display:none}
+  .ph .wrap{padding-block:18px;gap:10px}
+  .ph h1{font-size:clamp(24px,6.5vw,34px);padding-left:12px}
+  .ph p{padding-left:16px;font-size:13.5px}
+  .panel{padding:16px;border-radius:14px}
+  .banner{padding-block:22px}
+  .banner .wrap>div{gap:16px!important}
+  .kv{gap:12px 18px;flex-wrap:wrap}
+  .score{gap:12px!important}
+  .score .big{font-size:clamp(32px,9vw,48px)!important}
+  .super-arena{padding:24px 16px!important}
+  .clubs,.ranks,.rules,.fg2,.form-grid{grid-template-columns:minmax(0,1fr)!important}
+  .kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .kc{padding:12px 8px}
+  .kc b{font-size:22px}
+  .x-shell{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+  .x-left{position:static!important;height:auto!important;padding:10px 12px!important;border-right:0!important;border-bottom:1px solid var(--line)}
+  .x-logo{margin-bottom:8px!important}
+  .x-nav{display:flex!important;overflow-x:auto;gap:4px;padding-bottom:2px}
+  .x-nav button,.x-nav a{width:auto!important;flex:none;padding:8px 12px!important;font-size:13px!important}
+  .x-post-cta{display:none!important}
+  .x-top{top:96px!important}
+  .x-comp,.x-tweet{grid-template-columns:38px minmax(0,1fr)!important;gap:10px!important;padding:12px!important}
+  .x-tabs button{font-size:12px!important;padding:12px 4px!important}
+  .fut-card{margin-inline:auto;max-width:100%}
+  input,select,textarea{font-size:16px}
+}
+@media(max-width:540px){
+  .top .wrap{padding-inline:10px;gap:6px}
+  .brand{width:38px;height:38px}
+  .authbar{gap:6px}
+  .authbar .btn{padding:0 11px;min-height:34px;font-size:11.5px}
+  .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));width:100%}
+  .seg button{padding:8px 10px;font-size:12.5px;min-height:38px}
+  .hero h1{font-size:clamp(32px,9.5vw,44px)}
+  .hero p{font-size:15px}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .panel table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  .m{padding:10px 8px;gap:6px}
+  .m .t{font-size:13px}
+  .m .sc{font-size:15px}
+  .fab-help{right:14px;bottom:14px;width:46px;height:46px;font-size:22px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
