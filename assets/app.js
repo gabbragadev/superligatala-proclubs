@@ -1073,7 +1073,7 @@ function home() {
   ${tvHomePreview()}
   <section class="band"><div class="wrap grid2">
     <div class="panel rv"><div class="head"><h3>Classificação SLT x SLT</h3><a class="more" href="#serie-a">Tabela completa</a></div>${tableHTML(false, TB_SLT)}</div>
-    <div class="panel rv" style="--i:1"><div class="head"><h3>Últimas partidas reais</h3><a class="more" href="#serie-a">Ver todas (${MATCHES.length})</a></div>${byDay(MATCHES.slice(0, 8))}</div>
+    <div class="panel rv" style="--i:1"><div class="head"><h3>Últimos confrontos SLT x SLT</h3><a class="more" href="#serie-a">Ver todos (${MATCHES.filter(m => m.isSltMatch).length})</a></div>${byDay(MATCHES.filter(m => m.isSltMatch).slice(0, 8))}</div>
   </div></section>
   <section class="band alt"><div class="wrap">
     <div class="head rv"><h2>Destaques da liga · Cartas SLT</h2><a class="more" href="#jogadores">Ver todas as ${PL.length} cartas</a></div>
