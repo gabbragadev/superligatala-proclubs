@@ -1656,5 +1656,6 @@ app.mount("/data", StaticFiles(directory=str(DATA_DIR)), name="data")
 
 
 @app.get("/")
+@app.get("/api/index")
 def serve_index() -> FileResponse:
     return FileResponse(ROOT_DIR / "index.html")
