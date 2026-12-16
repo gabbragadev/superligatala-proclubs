@@ -155,43 +155,150 @@ async function loadAvatars() {
   } catch {}
 }
 
-document.addEventListener('change', async e => {
+function openAvatarCropModal(file) {
+  const reader = new FileReader();
+  reader.onerror = () => alert('Falha ao ler imagem.');
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => alert('Imagem inválida.');
+    img.onload = () => {
+      document.getElementById('avatarCropOverlay')?.remove();
+      const ov = document.createElement('div');
+      ov.id = 'avatarCropOverlay';
+      ov.className = 'crop-ov';
+      ov.innerHTML = `<div class="crop-box">
+        <div class="crop-hd">
+          <div><strong style="font-size:18px">Ajustar Foto de Perfil</strong><p class="mute" style="font-size:12px">Arraste para posicionar · vai direto pro Card FIFA</p></div>
+          <button type="button" class="btn sm" id="cropClose" style="padding:0 10px">✕</button>
+        </div>
+        <div class="crop-stage" id="cropStage">
+          <canvas id="cropCanvas" width="360" height="360"></canvas>
+          <div class="crop-guide"></div>
+        </div>
+        <div class="crop-ctrl">
+          <div class="crop-row"><span>Zoom</span><input type="range" id="cropZoom" min="0.4" max="3.5" step="0.02" value="1"><span id="cropZoomVal">100%</span></div>
+          <div class="crop-row"><span>Girar</span><input type="range" id="cropRot" min="-180" max="180" step="1" value="0"><span id="cropRotVal">0°</span></div>
+        </div>
+        <div class="crop-acts">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn sm" id="cropRotL">↺ -90°</button>
+            <button type="button" class="btn sm" id="cropRotR">↻ +90°</button>
+            <button type="button" class="btn sm" id="cropReset">Resetar</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn sm" id="cropCancel">Cancelar</button>
+            <button type="button" class="btn gold sm" id="cropSave">Salvar Foto</button>
+          </div>
+        </div>
+      </div>`;
+      document.body.appendChild(ov);
+
+      const cv = ov.querySelector('#cropCanvas');
+      const ctx = cv.getContext('2d');
+      const stage = ov.querySelector('#cropStage');
+      const zoomEl = ov.querySelector('#cropZoom');
+      const rotEl = ov.querySelector('#cropRot');
+      const zoomVal = ov.querySelector('#cropZoomVal');
+      const rotVal = ov.querySelector('#cropRotVal');
+
+      const S = 360;
+      const baseScale = Math.max(S / img.width, S / img.height);
+      const st = { zoom: 1, rot: 0, dx: 0, dy: 0 };
+
+      const draw = () => {
+        ctx.clearRect(0, 0, S, S);
+        ctx.save();
+        ctx.translate(S / 2 + st.dx, S / 2 + st.dy);
+        ctx.rotate((st.rot * Math.PI) / 180);
+        const sc = baseScale * st.zoom;
+        ctx.scale(sc, sc);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.restore();
+        zoomVal.textContent = Math.round(st.zoom * 100) + '%';
+        rotVal.textContent = Math.round(st.rot) + '°';
+      };
+      draw();
+
+      let drag = null;
+      stage.addEventListener('pointerdown', ev => {
+        stage.setPointerCapture(ev.pointerId);
+        drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: st.dx, dy: st.dy };
+      });
+      stage.addEventListener('pointermove', ev => {
+        if (!drag || drag.id !== ev.pointerId) return;
+        const rect = stage.getBoundingClientRect();
+        const ratio = S / Math.max(1, rect.width);
+        st.dx = drag.dx + (ev.clientX - drag.x) * ratio;
+        st.dy = drag.dy + (ev.clientY - drag.y) * ratio;
+        draw();
+      });
+      const endDrag = () => { drag = null; };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+      stage.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        st.zoom = Math.min(3.5, Math.max(0.4, st.zoom + (ev.deltaY < 0 ? 0.08 : -0.08)));
+        zoomEl.value = st.zoom.toFixed(2);
+        draw();
+      }, { passive: false });
+
+      zoomEl.addEventListener('input', () => { st.zoom = Number(zoomEl.value); draw(); });
+      rotEl.addEventListener('input', () => { st.rot = Number(rotEl.value); draw(); });
+      ov.querySelector('#cropRotL').addEventListener('click', () => {
+        st.rot = ((st.rot - 90 + 180) % 360 + 360) % 360 - 180;
+        rotEl.value = st.rot;
+        draw();
+      });
+      ov.querySelector('#cropRotR').addEventListener('click', () => {
+        st.rot = ((st.rot + 90 + 180) % 360 + 360) % 360 - 180;
+        rotEl.value = st.rot;
+        draw();
+      });
+      ov.querySelector('#cropReset').addEventListener('click', () => {
+        st.zoom = 1; st.rot = 0; st.dx = 0; st.dy = 0;
+        zoomEl.value = '1'; rotEl.value = '0';
+        draw();
+      });
+
+      const close = () => ov.remove();
+      ov.querySelector('#cropClose').addEventListener('click', close);
+      ov.querySelector('#cropCancel').addEventListener('click', close);
+      ov.addEventListener('click', ev => { if (ev.target === ov) close(); });
+
+      ov.querySelector('#cropSave').addEventListener('click', async ev => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Salvando...';
+        try {
+          const out = cv.toDataURL('image/webp', 0.88);
+          const dataUrl = out.startsWith('data:image/webp') ? out : cv.toDataURL('image/png');
+          const r = await apiFetch('/api/auth/me/profile', { method: 'PUT', body: JSON.stringify({ avatar_url: dataUrl }) });
+          ME = r.user;
+          if (ME.ea_id) AVATARS_EA[ME.ea_id.toLowerCase()] = ME.avatar_url;
+          if (ME.talagram_handle) AVATARS_HANDLE[ME.talagram_handle.toLowerCase()] = ME.avatar_url;
+          AUTH_FLASH = 'Foto de perfil salva e aplicada automaticamente no seu Card FIFA!';
+          close();
+          renderAuthBar();
+          route(true);
+        } catch (err) {
+          alert(err.message || 'Erro ao salvar foto.');
+          btn.disabled = false;
+          btn.textContent = 'Salvar Foto';
+        }
+      });
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.addEventListener('change', e => {
   const inp = e.target;
   if (!inp || inp.id !== 'avatarFileInput' || !inp.files || !inp.files[0]) return;
   const file = inp.files[0];
+  inp.value = '';
   if (!file.type.startsWith('image/')) { alert('Selecione uma imagem válida (PNG, JPG ou WebP).'); return; }
-  try {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Falha ao ler imagem.'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Imagem inválida.'));
-        img.onload = () => {
-          const max = 360;
-          const scale = Math.min(1, max / Math.max(img.width, img.height));
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          const out = cv.toDataURL('image/webp', 0.86);
-          resolve(out.startsWith('data:image/webp') ? out : cv.toDataURL('image/png'));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-    const r = await apiFetch('/api/auth/me/profile', { method: 'PUT', body: JSON.stringify({ avatar_url: dataUrl }) });
-    ME = r.user;
-    if (ME.ea_id) AVATARS_EA[ME.ea_id.toLowerCase()] = ME.avatar_url;
-    if (ME.talagram_handle) AVATARS_HANDLE[ME.talagram_handle.toLowerCase()] = ME.avatar_url;
-    AUTH_FLASH = 'Foto de perfil atualizada e aplicada automaticamente no seu Card FIFA!';
-    renderAuthBar();
-    route(true);
-  } catch (err) {
-    alert(err.message || 'Erro ao enviar foto de perfil.');
-  }
+  openAvatarCropModal(file);
 });
 
 const av = (p, s = 40, o = {}) => {

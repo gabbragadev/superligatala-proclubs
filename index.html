@@ -539,6 +539,18 @@ img,video,canvas,iframe{max-width:100%}
   .m .sc{font-size:15px}
   .fab-help{right:14px;bottom:14px;width:46px;height:46px;font-size:22px}
 }
+/* ===== EDITOR DE FOTO DE PERFIL (CROP / ZOOM / ROTATE) ===== */
+.crop-ov{position:fixed;inset:0;z-index:1200;background:rgba(4,8,22,.82);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px}
+.crop-box{width:min(100%,440px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,.55);display:grid;gap:14px}
+.crop-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.crop-stage{position:relative;width:min(100%,300px);aspect-ratio:1/1;margin:0 auto;border-radius:16px;overflow:hidden;background:repeating-conic-gradient(rgba(148,163,184,.16) 0% 25%,transparent 0% 50%) 50%/18px 18px,#0d142a;border:1.5px solid var(--line);touch-action:none;cursor:grab}
+.crop-stage:active{cursor:grabbing}
+.crop-stage canvas{display:block;width:100%;height:100%}
+.crop-guide{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(4,8,22,.42),inset 0 0 0 2px rgba(245,184,46,.75)}
+.crop-ctrl{display:grid;gap:10px}
+.crop-row{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--mute)}
+.crop-row input[type=range]{width:100%;accent-color:var(--G)}
+.crop-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -608,6 +620,6 @@ img,video,canvas,iframe{max-width:100%}
 
 <div class="x-lb" id="xLightbox" aria-hidden="true"><img id="xLbImg" src="" alt=""></div>
 <div class="x-toast" id="xToast"></div>
-<script src="assets/app.js?v=23"></script>
+<script src="assets/app.js?v=24"></script>
 </body>
 </html>
