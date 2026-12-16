@@ -7,7 +7,7 @@
     "clubs_connected": 8,
     "players_total": 43,
     "matches_total": 67,
-    "slt_matches_total": 16
+    "slt_matches_total": 14
   },
   "clubs": [
     {
@@ -14900,7 +14900,7 @@
       "matchId": "256114493540454",
       "timestamp": "2026-12-16T01:23:06-03:00",
       "matchType": "leagueMatch",
-      "isSltMatch": true,
+      "isSltMatch": false,
       "homeClubId": 2673610,
       "homeSltId": "botafogo",
       "homeName": "Botafogo SLT",
@@ -17874,7 +17874,7 @@
       "awaySltId": "palmeiras",
       "awayName": "Palmeiras SLT",
       "awayCrestUrl": "https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l383.png",
-      "awayGoals": 3,
+      "awayGoals": 0,
       "result": "loss",
       "dnf": false,
       "players": [
@@ -21245,12 +21245,12 @@
       "homeSltId": "palmeiras",
       "homeName": "Palmeiras SLT",
       "homeCrestUrl": "https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l383.png",
-      "homeGoals": 0,
+      "homeGoals": 2,
       "awayClubId": 2673610,
       "awaySltId": "botafogo",
       "awayName": "Botafogo SLT",
       "awayCrestUrl": "https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l517.png",
-      "awayGoals": 3,
+      "awayGoals": 2,
       "result": "loss",
       "dnf": false,
       "players": [
@@ -29685,12 +29685,12 @@
       "homeSltId": "palmeiras",
       "homeName": "Palmeiras SLT",
       "homeCrestUrl": "https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l383.png",
-      "homeGoals": 3,
+      "homeGoals": 1,
       "awayClubId": 2668330,
       "awaySltId": "vasco",
       "awayName": "Vasco SLT",
       "awayCrestUrl": "https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l569.png",
-      "awayGoals": 0,
+      "awayGoals": 1,
       "result": "win",
       "dnf": false,
       "players": [
@@ -33385,7 +33385,7 @@
       "matchId": "256156087230014",
       "timestamp": "2026-12-15T23:07:31-03:00",
       "matchType": "friendlyMatch",
-      "isSltMatch": true,
+      "isSltMatch": false,
       "homeClubId": 2658325,
       "homeSltId": "palmeiras",
       "homeName": "Palmeiras SLT",
