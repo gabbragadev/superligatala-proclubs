@@ -81,6 +81,8 @@ let AUTH_FLASH = '';
 let TABLE_SCOPE = 'slt';
 let MATCH_CLUB  = 'all';
 let MATCH_TYPE  = 'slt_official';
+let AMISTOSO_SCOPE = 'slt';
+let AMISTOSO_CLUB  = 'all';
 let PLAYER_CLUB = 'all';
 let CAT         = 'g';
 let CARD_MODE   = 'fut';     // 'fut' (RIT/FIN/PAS/DRI/DEF/FIS 0-99) | 'real' (stats reais da temporada)
@@ -942,11 +944,60 @@ function seriea() {
         ${C.map(c => `<button class="chip${MATCH_CLUB === c.id ? ' on' : ''}" data-mclub="${c.id}">${esc(c.sh)}</button>`).join('')}
       </div>
       <div class="chips" style="margin-bottom:10px">
-        ${[['slt_official','SLT x SLT (Valendo)'],['slt_friendly','Amistosos SLT'],['friendlyMatch','Todos Amistosos'],['leagueMatch','Liga (Geral)'],['playoffMatch','Playoffs'],['all','Todas']].map(([k, lab]) =>
+        ${[['slt_official','SLT x SLT (Valendo)'],['leagueMatch','Liga (Geral)'],['playoffMatch','Playoffs'],['all','Todas']].map(([k, lab]) =>
           `<button class="chip${MATCH_TYPE === k ? ' on' : ''}" data-mtype="${k}">${lab}</button>`
         ).join('')}
+        <a class="chip" href="#amistosos" style="text-decoration:none">Amistosos (${friendlyCount}) →</a>
       </div>
       <div style="max-height:640px;overflow-y:auto;padding-right:4px">${byDay(filtered)}</div>
+    </div>
+  </div></section>`;
+}
+
+function amistosos() {
+  const allFriendly = MATCHES.filter(m => m.matchType === 'friendlyMatch');
+  const sltFriendly = allFriendly.filter(m => m.isSltMatch);
+  let filtered = AMISTOSO_SCOPE === 'slt' ? sltFriendly : allFriendly;
+  if (AMISTOSO_CLUB !== 'all') filtered = filtered.filter(m => m.homeSltId === AMISTOSO_CLUB || m.awaySltId === AMISTOSO_CLUB);
+
+  const totalGoals = filtered.reduce((acc, m) => acc + (Number(m.homeGoals) || 0) + (Number(m.awayGoals) || 0), 0);
+  const avgGoals = filtered.length ? (totalGoals / filtered.length).toFixed(2) : '0.00';
+
+  const fMap = new Map(C.map(c => [c.id, {c, j:0, v:0, e:0, d:0, gp:0, gc:0, sg:0, pts:0, sr:0, f:[]}]));
+  sltFriendly.slice().reverse().forEach(m => {
+    const H = fMap.get(m.homeSltId), A = fMap.get(m.awaySltId);
+    if (!H || !A) return;
+    H.j++; A.j++; H.gp += m.homeGoals; H.gc += m.awayGoals; A.gp += m.awayGoals; A.gc += m.homeGoals;
+    if (m.homeGoals > m.awayGoals) { H.v++; A.d++; H.f.push('v'); A.f.push('d'); }
+    else if (m.homeGoals < m.awayGoals) { A.v++; H.d++; A.f.push('v'); H.f.push('d'); }
+    else { H.e++; A.e++; H.f.push('e'); A.f.push('e'); }
+  });
+  const fTable = [...fMap.values()].map(t => ({...t, pts: t.v * 3 + t.e, sg: t.gp - t.gc}))
+    .sort((a, b) => (b.pts - a.pts) || (b.v - a.v) || (b.sg - a.sg) || (b.gp - a.gp) || a.c.s.localeCompare(b.c.s));
+
+  const scopeSeg = `<div class="seg">
+    <button data-ascope="slt" class="${AMISTOSO_SCOPE === 'slt' ? 'on' : ''}">Amistosos SLT x SLT (${sltFriendly.length})</button>
+    <button data-ascope="all" class="${AMISTOSO_SCOPE === 'all' ? 'on' : ''}">Todos os Amistosos (${allFriendly.length})</button>
+  </div>`;
+
+  return ph('Amistosos · SLT Clubs', 'Jogos preparatórios e treinos separados da tabela oficial da Série A', scopeSeg) + `<section class="band"><div class="wrap grid2">
+    <div class="panel rv">
+      <h3>Desempenho em Amistosos (SLT x SLT)</h3>
+      <p class="mute" style="font-size:13px;margin:-4px 0 12px">Estes jogos <strong>não contam</strong> para a classificação oficial da Série A.</p>
+      <div class="kpi" style="margin-bottom:14px">
+        <div class="kc"><b>${filtered.length}</b><span>Amistosos</span></div>
+        <div class="kc"><b>${totalGoals}</b><span>Gols</span></div>
+        <div class="kc"><b>${avgGoals}</b><span>Média/jogo</span></div>
+      </div>
+      ${tableHTML(true, fTable)}
+    </div>
+    <div class="panel rv" style="--i:1">
+      <h3>Partidas Amistosas (${filtered.length})</h3>
+      <div class="chips" style="margin-bottom:10px">
+        <button class="chip${AMISTOSO_CLUB === 'all' ? ' on' : ''}" data-aclub="all">Todos</button>
+        ${C.map(c => `<button class="chip${AMISTOSO_CLUB === c.id ? ' on' : ''}" data-aclub="${c.id}">${esc(c.sh)}</button>`).join('')}
+      </div>
+      <div style="max-height:640px;overflow-y:auto;padding-right:4px">${filtered.length ? byDay(filtered) : '<div class="empty"><b>Nenhum amistoso encontrado</b>Ajuste o filtro de clube ou escopo acima.</div>'}</div>
     </div>
   </div></section>`;
 }
@@ -2274,7 +2325,7 @@ const root = document.documentElement;
 const tg = document.getElementById('tg');
 
 const V = {
-  inicio: home, 'serie-a': seriea, copa, supercopa, clubes, jogadores,
+  inicio: home, 'serie-a': seriea, copa, supercopa, amistosos, clubes, jogadores,
   mercado, news, comunidade, suporte, regulamento, tv, talagram,
   login, cadastro, 'meu-perfil': meuPerfil, admin: adminPage
 };
@@ -2285,6 +2336,7 @@ const GATE_TITLES = {
   'serie-a':   ['Série A exclusiva para cadastrados', 'Crie sua conta grátis para acompanhar a tabela completa, filtros de rodadas e súmulas oficiais da EA FC.'],
   copa:        ['Copa SLT exclusiva para cadastrados', 'Faça login ou cadastre-se para acessar o chaveamento completo, resultados e estatísticas da Copa SLT.'],
   supercopa:   ['Supercopa do Brasil SLT', 'Faça login ou cadastre-se para acompanhar o duelo oficial entre o Campeão da Série A e o Campeão da Copa SLT.'],
+  amistosos:   ['Amistosos SLT', 'Faça login ou cadastre-se para acompanhar todos os amistosos e treinos separados da tabela oficial.'],
   jogadores:   ['Estatísticas e Jogadores', 'Crie sua conta grátis para explorar os rankings completos de artilharia, assistências, notas e perfis individuais.'],
   mercado:     ['Mercado de Transferências', 'Faça cadastro ou login para ativar seu status Free Agent, ver atletas livres e receber convites oficiais.'],
   news:        ['Notícias SLT', 'Crie sua conta grátis para ler comunicados oficiais, notas dos Presidentes e reagir às matérias da liga.'],
@@ -2556,6 +2608,8 @@ app.addEventListener('click', async e => {
   if (b.dataset.tscope) { TABLE_SCOPE = b.dataset.tscope; route(true); return; }
   if (b.dataset.mclub) { MATCH_CLUB = b.dataset.mclub; route(true); return; }
   if (b.dataset.mtype) { MATCH_TYPE = b.dataset.mtype; route(true); return; }
+  if (b.dataset.ascope) { AMISTOSO_SCOPE = b.dataset.ascope; route(true); return; }
+  if (b.dataset.aclub) { AMISTOSO_CLUB = b.dataset.aclub; route(true); return; }
   if (b.dataset.pclub) { PLAYER_CLUB = b.dataset.pclub; route(true); return; }
   if (b.dataset.k) { CAT = b.dataset.k; route(true); return; }
   if (b.dataset.cardMode) { CARD_MODE = b.dataset.cardMode; route(true); return; }
