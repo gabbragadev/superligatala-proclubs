@@ -206,6 +206,68 @@ async def _seed_database() -> None:
                 )
             )
 
+        # Seed de contas iniciais (master + amigos)
+        initial_users = [
+            {
+                "email": "master@gab.com",
+                "password": "master123",
+                "ea_id": "gabgabo",
+                "talagram_handle": "gabgabo",
+                "display_name": "gabgabo",
+                "tags_json": ["ADMIN", "JOGADOR"],
+                "bio": "Fundador & Admin Master da Super Liga Talaricos.",
+            },
+            {
+                "email": "jvbarros211@gmail.com",
+                "password": "mudar123",
+                "ea_id": None,
+                "talagram_handle": "jvbarros",
+                "display_name": "JV Barros",
+                "tags_json": ["JOGADOR"],
+                "bio": "",
+            },
+            {
+                "email": "davisinopolis44@outlook.com",
+                "password": "mudar123",
+                "ea_id": None,
+                "talagram_handle": "davisinopolis",
+                "display_name": "Davi Sinopolis",
+                "tags_json": ["JOGADOR"],
+                "bio": "",
+            },
+            {
+                "email": "vickgoncalves000@gmail.com",
+                "password": "mudar123",
+                "ea_id": None,
+                "talagram_handle": "vickcarbonario",
+                "display_name": "Victoria Carbonario",
+                "tags_json": ["JOGADOR"],
+                "bio": "",
+            },
+            {
+                "email": "josemachadoneto10@gmail.com",
+                "password": "mudar123",
+                "ea_id": None,
+                "talagram_handle": "zeneto10",
+                "display_name": "Zé Neto",
+                "tags_json": ["JOGADOR"],
+                "bio": "",
+            },
+        ]
+        for u in initial_users:
+            if (await db.execute(select(User).where(User.email == u["email"]))).scalar_one_or_none() is None:
+                db.add(
+                    User(
+                        email=u["email"],
+                        password_hash=hash_password(u["password"]),
+                        ea_id=u["ea_id"],
+                        talagram_handle=u["talagram_handle"],
+                        display_name=u["display_name"],
+                        tags_json=u["tags_json"],
+                        bio=u["bio"],
+                    )
+                )
+
         # Post inicial institucional do bot Talarico Romano no TalaGram
         post_count = (await db.execute(select(func.count(TalaGramPost.id)))).scalar_one()
         if post_count == 0:
