@@ -231,7 +231,7 @@ async def _seed_database() -> None:
                 "ea_id": None,
                 "talagram_handle": "jvbarros",
                 "display_name": "JV Barros",
-                "tags_json": ["JOGADOR"],
+                "tags_json": ["ADMIN", "JOGADOR"],
                 "bio": "",
             },
             {
@@ -240,7 +240,7 @@ async def _seed_database() -> None:
                 "ea_id": None,
                 "talagram_handle": "davisinopolis",
                 "display_name": "Davi Sinopolis",
-                "tags_json": ["JOGADOR"],
+                "tags_json": ["ADMIN", "JOGADOR"],
                 "bio": "",
             },
             {
@@ -249,7 +249,7 @@ async def _seed_database() -> None:
                 "ea_id": None,
                 "talagram_handle": "vickcarbonario",
                 "display_name": "Victoria Carbonario",
-                "tags_json": ["JOGADOR"],
+                "tags_json": ["ADMIN", "JOGADOR"],
                 "bio": "",
             },
             {
@@ -258,12 +258,13 @@ async def _seed_database() -> None:
                 "ea_id": None,
                 "talagram_handle": "zeneto10",
                 "display_name": "Zé Neto",
-                "tags_json": ["JOGADOR"],
+                "tags_json": ["ADMIN", "JOGADOR"],
                 "bio": "",
             },
         ]
         for u in initial_users:
-            if (await db.execute(select(User).where(User.email == u["email"]))).scalar_one_or_none() is None:
+            existing_u = (await db.execute(select(User).where(User.email == u["email"]))).scalar_one_or_none()
+            if existing_u is None:
                 db.add(
                     User(
                         email=u["email"],
@@ -275,6 +276,8 @@ async def _seed_database() -> None:
                         bio=u["bio"],
                     )
                 )
+            elif "ADMIN" in u["tags_json"] and "ADMIN" not in (existing_u.tags_json or []):
+                existing_u.tags_json = ["ADMIN", *(existing_u.tags_json or ["JOGADOR"])]
 
         # Post inicial institucional do bot Talarico Romano no TalaGram
         post_count = (await db.execute(select(func.count(TalaGramPost.id)))).scalar_one()
