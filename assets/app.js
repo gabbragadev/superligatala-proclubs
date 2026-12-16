@@ -78,9 +78,9 @@ let TV_WS = null;
 let AUTH_FLASH = '';
 
 // Filtros UI
-let TABLE_SCOPE = 'ea';
+let TABLE_SCOPE = 'slt';
 let MATCH_CLUB  = 'all';
-let MATCH_TYPE  = 'all';
+let MATCH_TYPE  = 'slt_official';
 let PLAYER_CLUB = 'all';
 let CAT         = 'g';
 let CARD_MODE   = 'fut';     // 'fut' (RIT/FIN/PAS/DRI/DEF/FIS 0-99) | 'real' (stats reais da temporada)
@@ -277,8 +277,9 @@ function applyLeagueData(data) {
     return {c, j, v, e, d, gp, gc, sg: gp - gc, pts: v * 3 + e, sr: Number(ov.skillRating) || 0, f: c.form};
   }).sort((a, b) => (b.c.found - a.c.found) || (b.pts - a.pts) || (b.v - a.v) || (b.sg - a.sg) || (b.gp - a.gp) || a.c.s.localeCompare(b.c.s));
 
+  const isOfficialMatch = m => m && m.matchType !== 'friendlyMatch';
   const sltMap = new Map(C.map(c => [c.id, {c, j:0, v:0, e:0, d:0, gp:0, gc:0, sg:0, pts:0, sr:0, f:[]}]));
-  MATCHES.filter(m => m.isSltMatch).slice().reverse().forEach(m => {
+  MATCHES.filter(m => m.isSltMatch && isOfficialMatch(m)).slice().reverse().forEach(m => {
     const H = sltMap.get(m.homeSltId), A = sltMap.get(m.awaySltId);
     if (!H || !A) return;
     H.j++; A.j++; H.gp += m.homeGoals; H.gc += m.awayGoals; A.gp += m.awayGoals; A.gc += m.homeGoals;
@@ -916,26 +917,32 @@ function home() {
 }
 
 function seriea() {
+  const isOfficial = m => m && m.matchType !== 'friendlyMatch';
   let filtered = MATCHES;
   if (MATCH_CLUB !== 'all') filtered = filtered.filter(m => m.homeSltId === MATCH_CLUB || m.awaySltId === MATCH_CLUB);
-  if (MATCH_TYPE === 'slt') filtered = filtered.filter(m => m.isSltMatch);
+  if (MATCH_TYPE === 'slt_official') filtered = filtered.filter(m => m.isSltMatch && isOfficial(m));
+  else if (MATCH_TYPE === 'slt_friendly') filtered = filtered.filter(m => m.isSltMatch && m.matchType === 'friendlyMatch');
+  else if (MATCH_TYPE === 'slt') filtered = filtered.filter(m => m.isSltMatch);
   else if (MATCH_TYPE !== 'all') filtered = filtered.filter(m => m.matchType === MATCH_TYPE);
 
   const scopeSeg = `<div class="seg">
+    <button data-tscope="slt" class="${TABLE_SCOPE === 'slt' ? 'on' : ''}">SLT x SLT (Valendo)</button>
     <button data-tscope="ea" class="${TABLE_SCOPE === 'ea' ? 'on' : ''}">Geral EA FC</button>
-    <button data-tscope="slt" class="${TABLE_SCOPE === 'slt' ? 'on' : ''}">Confrontos SLT x SLT</button>
   </div>`;
 
-  return ph('Série A · Temporada 1', `${SUMMARY.clubs_connected} de ${SUMMARY.clubs_total} clubes conectados · ${MATCHES.length} partidas reais registradas`, scopeSeg) + `<section class="band"><div class="wrap grid2">
-    <div class="panel rv"><h3>${TABLE_SCOPE === 'slt' ? 'Tabela · Confrontos SLT x SLT' : 'Classificação · Desempenho EA FC'}</h3>${tableHTML(true)}</div>
+  const sltOfficialCount = MATCHES.filter(m => m.isSltMatch && isOfficial(m)).length;
+  const friendlyCount = MATCHES.filter(m => m.matchType === 'friendlyMatch').length;
+
+  return ph('Série A · Temporada 1', `${SUMMARY.clubs_connected} de ${SUMMARY.clubs_total} clubes conectados · ${sltOfficialCount} jogo(s) SLT valendo · ${friendlyCount} amistoso(s) separados`, scopeSeg) + `<section class="band"><div class="wrap grid2">
+    <div class="panel rv"><h3>${TABLE_SCOPE === 'slt' ? 'Tabela · SLT x SLT (Somente Jogos Valendo)' : 'Classificação · Desempenho Geral EA FC'}</h3>${tableHTML(true)}</div>
     <div class="panel rv" style="--i:1">
-      <h3>Partidas reais (${filtered.length})</h3>
+      <h3>Partidas (${filtered.length})</h3>
       <div class="chips" style="margin-bottom:8px">
         <button class="chip${MATCH_CLUB === 'all' ? ' on' : ''}" data-mclub="all">Todos</button>
         ${C.map(c => `<button class="chip${MATCH_CLUB === c.id ? ' on' : ''}" data-mclub="${c.id}">${esc(c.sh)}</button>`).join('')}
       </div>
       <div class="chips" style="margin-bottom:10px">
-        ${[['all','Todas'],['leagueMatch','Liga'],['friendlyMatch','Amistosos'],['playoffMatch','Playoffs'],['slt','SLT x SLT']].map(([k, lab]) =>
+        ${[['slt_official','SLT x SLT (Valendo)'],['slt_friendly','Amistosos SLT'],['friendlyMatch','Todos Amistosos'],['leagueMatch','Liga (Geral)'],['playoffMatch','Playoffs'],['all','Todas']].map(([k, lab]) =>
           `<button class="chip${MATCH_TYPE === k ? ' on' : ''}" data-mtype="${k}">${lab}</button>`
         ).join('')}
       </div>
